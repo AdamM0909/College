@@ -1,208 +1,944 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College Tracker</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The College Ledger</title>
+<style>
+  :root{
+    --venetian-red:#8E1B26; --wine:#5E0F18; --gold:#C9A45C; --gold-soft:#E4CF9F;
+    --parchment:#F6EFE2; --marble:#FBF8F2; --field:#FFFFFF; --lagoon:#2E5A5E; --lagoon-soft:#D6E3E1;
+    --ink:#2A1A16; --muted:#5F5046; --line:#DCCDB4;
+    --red-text:#8E1B26; --wine-text:#5E0F18; --lagoon-text:#2A5458;
+    --money-bg:rgba(46,90,94,.06); --money-line:#CFDDDA; --warn-bg:#FFF6E0; --urgent-bg:#FBEDEE;
+    --shadow:0 2px 10px rgba(62,20,20,.08), 0 1px 2px rgba(62,20,20,.06);
+    --display:"Cormorant Garamond","EB Garamond",Garamond,"Palatino Linotype",Palatino,"Book Antiqua",Baskerville,Georgia,serif;
+    --body:"EB Garamond",Garamond,"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  }
+  [data-theme=dark]{
+    --parchment:#1C1315; --marble:#281B1D; --field:#30211F; --ink:#F1E6D6; --muted:#C2AF9B; --line:#4D3835;
+    --red-text:#EE939A; --wine-text:#F0D2A4; --lagoon-text:#8CC2BC; --lagoon-soft:#1E3436;
+    --money-bg:rgba(140,194,188,.07); --money-line:#36504F; --warn-bg:#3A2D17; --urgent-bg:#40202A;
+    --shadow:0 2px 10px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--body);background:var(--parchment);color:var(--ink);font-size:17px;line-height:1.5;min-height:100vh;
+    background-image:radial-gradient(circle at 15% 10%,rgba(201,164,92,.10),transparent 40%),radial-gradient(circle at 85% 90%,rgba(142,27,38,.06),transparent 45%)}
+  h1,h2,h3,h4{font-family:var(--display)}
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  header{background:linear-gradient(180deg,var(--wine),var(--venetian-red));color:var(--parchment);
+    padding:26px 24px 20px;text-align:center;border-bottom:4px double var(--gold)}
+  [data-theme=dark] header{color:#F6EFE2}
+  header .crest{font-size:14px;letter-spacing:.45em;color:var(--gold-soft);text-transform:uppercase}
+  header h1{font-size:46px;font-weight:600;letter-spacing:.04em;margin:4px 0 2px}
+  header p{font-style:italic;color:var(--gold-soft);font-size:17px}
+  .privacy{display:inline-block;margin-top:10px;font-size:13px;letter-spacing:.08em;color:var(--gold-soft);
+    border:1px solid rgba(228,207,159,.5);border-radius:20px;padding:3px 12px}
+
+  main{max-width:1260px;margin:0 auto;padding:22px 20px 60px}
+
+  .banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--warn-bg);border:1px solid var(--gold);
+    border-left:5px solid var(--gold);padding:10px 14px;border-radius:4px;margin-bottom:16px;font-size:16px}
+  .banner span{flex:1}
+
+  .strip{background:var(--marble);border:1px solid var(--line);border-left:5px solid var(--venetian-red);
+    border-radius:4px;padding:10px 14px;margin-bottom:18px;box-shadow:var(--shadow)}
+  .strip h4{font-size:17px;color:var(--red-text);letter-spacing:.06em;margin-bottom:6px}
+  .strip ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+  .strip li button{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:5px 11px;font-size:15px;cursor:pointer}
+  .strip li b{color:var(--red-text)}
+  .strip li.urgent button{border-color:var(--venetian-red);background:var(--urgent-bg)}
+  .strip .tag{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin-bottom:18px}
+  .stat{background:var(--marble);border:1px solid var(--line);border-top:3px solid var(--gold);
+    padding:12px 14px;border-radius:4px;box-shadow:var(--shadow);text-align:center}
+  .stat .num{font-family:var(--display);font-size:30px;font-weight:700;color:var(--red-text);line-height:1.15}
+  .stat .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+
+  .toolbar{background:var(--marble);border:1px solid var(--line);padding:12px;border-radius:4px;box-shadow:var(--shadow);margin-bottom:20px}
+  .toolbar .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+  .toolbar .top h2{font-size:24px;color:var(--wine-text);margin-right:auto}
+  .toolbar .bottom{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .toolbar input,.toolbar select{font-family:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);
+    background:var(--field);border-radius:3px;color:var(--ink)}
+  .toolbar input[type=search]{flex:1 1 260px;min-width:220px}
+  .btn{font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.05em;padding:8px 15px;border-radius:3px;min-height:38px;
+    cursor:pointer;border:1px solid var(--venetian-red);background:var(--venetian-red);color:#F6EFE2;transition:.15s}
+  .btn:hover{background:var(--wine)}
+  .btn.ghost{background:transparent;color:var(--red-text);border-color:var(--red-text)}
+  .btn.ghost:hover{background:rgba(142,27,38,.09)}
+  .btn.gold{background:var(--gold);border-color:#B08C45;color:#5E0F18}
+  .btn.gold:hover{background:#B9934A}
+  .btn.small{font-size:14px;padding:5px 11px;min-height:32px}
+  .tabs{display:flex;border:1px solid var(--red-text);border-radius:3px;overflow:hidden}
+  .tabs button{border:none;border-radius:0;transition:none}
+  .tabs button:not(.active){background:transparent;color:var(--red-text)}
+  .menu{position:relative}
+  .menu summary{list-style:none}
+  .menu summary::-webkit-details-marker{display:none}
+  .menu .items{position:absolute;right:0;top:calc(100% + 6px);background:var(--marble);border:1px solid var(--gold);border-radius:4px;
+    box-shadow:0 10px 30px rgba(0,0,0,.2);min-width:210px;z-index:10;padding:6px;display:flex;flex-direction:column}
+  .menu .items button{background:none;border:none;text-align:left;padding:9px 12px;font-size:16px;color:var(--ink);cursor:pointer;border-radius:3px}
+  .menu .items button:hover{background:rgba(201,164,92,.15)}
+  .menu .items hr{border:none;border-top:1px solid var(--line);margin:4px 0}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:18px;align-items:start}
+  .card{background:var(--marble);border:1px solid var(--line);border-radius:5px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .card.dropped{opacity:.65}
+  .card .band{height:6px;background:linear-gradient(90deg,var(--venetian-red),var(--gold),var(--lagoon))}
+  .card .head{padding:14px 18px 8px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .card h3{font-size:26px;font-weight:700;color:var(--wine-text);line-height:1.1}
+  .card .loc{color:var(--muted);font-style:italic;font-size:15px}
+  .fav{cursor:pointer;font-size:24px;color:var(--line);background:none;border:none;min-width:36px;min-height:36px}
+  .fav.on{color:var(--gold)}
+  .pill{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.12em;padding:3px 9px;border-radius:20px;
+    border:1px solid;font-family:var(--body);font-weight:600}
+  .st-Researching{color:var(--muted);border-color:var(--muted)}
+  .st-Planning{color:#7A5A1E;border-color:var(--gold);background:rgba(201,164,92,.15)}
+  [data-theme=dark] .st-Planning{color:var(--gold-soft)}
+  .st-Applied{color:var(--lagoon-text);border-color:var(--lagoon-text);background:var(--lagoon-soft)}
+  .st-Accepted{color:#fff;border-color:var(--lagoon);background:var(--lagoon)}
+  .st-Waitlisted{color:#6A4C14;border-color:#B08C45;background:var(--gold-soft)}
+  .st-Rejected{color:var(--muted);border-color:var(--line);text-decoration:line-through}
+  .st-Committed{color:#F6EFE2;border-color:var(--wine);background:var(--venetian-red)}
+  .st-Dropped{color:var(--muted);border-color:var(--line)}
+  .warn{display:inline-block;font-size:12px;color:var(--red-text);border:1px dashed var(--red-text);border-radius:20px;padding:2px 8px;margin-left:4px}
+  .card .body{padding:4px 18px 14px}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:8px 0 10px}
+  .fact .k{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+  .fact .v{font-size:16px;font-weight:500}
+  .fill{display:block;width:100%;margin:6px 0 10px;padding:14px;border:1px dashed var(--gold);border-radius:4px;background:rgba(201,164,92,.08);
+    color:var(--red-text);font-family:var(--display);font-size:17px;font-weight:700;cursor:pointer;text-align:center}
+  .money{background:var(--money-bg);border:1px solid var(--money-line);border-radius:4px;padding:8px 12px;margin-bottom:10px}
+  .money .facts{margin:0}
+  .debt{color:var(--red-text)}
+  .ratings{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:15px}
+  .stars{color:var(--gold);letter-spacing:2px}
+  .stars .off{color:var(--line)}
+  .overall{display:flex;align-items:center;gap:12px;margin-top:6px}
+  .sealwrap{text-align:center;flex:none}
+  .seal{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#B5303C,var(--wine));margin:0 auto;
+    color:var(--gold-soft);display:flex;align-items:center;justify-content:center;font-family:var(--display);
+    font-size:21px;font-weight:700;border:2px solid var(--gold);box-shadow:inset 0 0 0 3px rgba(0,0,0,.15)}
+  .seal.thin{opacity:.45;border-style:dashed}
+  .sealwrap small{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.2}
+  .progress{margin:10px 0 4px}
+  .progress .bar{height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+  .progress .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--lagoon),var(--gold))}
+  .progress .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:3px}
+  .cl{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:15px;margin-top:4px}
+  .cl li{cursor:pointer;padding:4px 2px;border-radius:3px;min-height:30px}
+  .cl li:hover{background:rgba(201,164,92,.12)}
+  .cl li[aria-checked=true]{color:var(--muted);text-decoration:line-through}
+  .cl li::before{content:"☐ ";color:var(--gold)}
+  .cl li[aria-checked=true]::before{content:"☑ ";color:var(--lagoon-text)}
+  details.more summary{cursor:pointer;color:var(--lagoon-text);font-size:15px;padding:4px 0}
+  .notes{font-size:15px;color:var(--ink);opacity:.9;white-space:pre-wrap;margin-top:8px;max-height:120px;overflow:auto}
+  .sub{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;margin-top:10px;color:var(--lagoon-text)}
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;font-size:14px}
+  .pc h4{font-size:15px;letter-spacing:.1em;text-transform:uppercase}
+  .pc .pros h4{color:var(--lagoon-text)} .pc .cons h4{color:var(--red-text)}
+  .pc ul{padding-left:16px}
+  .card .foot{padding:10px 18px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;
+    background:rgba(201,164,92,.07);align-items:center;flex-wrap:wrap}
+  .card .foot a{color:var(--lagoon-text);font-size:15px}
+  .card .foot .links{margin-right:auto;display:flex;gap:12px;flex-wrap:wrap}
+  .soon{color:var(--red-text);font-weight:600}
+
+  .table-wrap{overflow-x:auto;background:var(--marble);border:1px solid var(--line);border-radius:5px;box-shadow:var(--shadow)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th{background:var(--wine);color:var(--gold-soft);font-family:var(--display);font-size:15px;letter-spacing:.06em;text-align:left;padding:10px 12px;white-space:nowrap}
+  th button{all:unset;cursor:pointer}
+  th button:hover{color:#fff}
+  td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tr:nth-child(even) td{background:rgba(201,164,92,.06)}
+  td.name button{all:unset;cursor:pointer;font-family:var(--display);font-weight:700;font-size:18px;color:var(--wine-text)}
+  .best{color:var(--lagoon-text);font-weight:700}
+
+  .h2h-pick{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .h2h-pick select{font-family:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:3px;min-width:220px}
+  .h2h td,.h2h th{white-space:normal}
+  .h2h th.rowhead{background:none;color:var(--muted);font-family:var(--body);font-size:13px;text-transform:uppercase;letter-spacing:.1em;width:200px}
+  .h2h tr.group td{background:var(--wine)!important;color:var(--gold-soft);font-family:var(--display);font-weight:700;letter-spacing:.08em;font-size:16px}
+  .h2h thead th{font-size:22px;text-align:center}
+  .h2h td{text-align:center}
+
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty h2{font-size:30px;color:var(--red-text);margin-bottom:6px}
+
+  .overlay{position:fixed;inset:0;background:rgba(20,10,10,.6);display:none;align-items:flex-start;justify-content:center;padding:30px 14px;overflow-y:auto;z-index:20}
+  .overlay.open{display:flex}
+  .modal{background:var(--marble);width:100%;max-width:900px;border-radius:6px;border:1px solid var(--gold);box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden}
+  .modal.narrow{max-width:520px}
+  .mhead{background:linear-gradient(180deg,var(--wine),var(--venetian-red));color:#F6EFE2;padding:16px 22px;border-bottom:3px double var(--gold);display:flex;justify-content:space-between;align-items:center}
+  .mhead h2{font-size:28px;font-weight:600}
+  .mhead button{background:none;border:none;color:var(--gold-soft);font-size:30px;cursor:pointer;min-width:40px}
+  .mbody{padding:18px 22px 22px}
+  fieldset{border:1px solid var(--line);border-radius:4px;padding:12px 14px 14px;margin-bottom:14px}
+  legend{font-family:var(--display);font-weight:700;font-size:18px;color:var(--red-text);padding:0 8px;letter-spacing:.04em}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+  .row + .row{margin-top:10px}
+  label{display:flex;flex-direction:column;font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);gap:4px}
+  label input,label select,label textarea,.dl-row select,.dl-row input{font-family:var(--body);font-size:16px;text-transform:none;letter-spacing:0;
+    padding:7px 9px;border:1px solid var(--line);border-radius:3px;background:var(--field);color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,164,92,.3)}
+  textarea{min-height:80px;resize:vertical}
+  .check{flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink);display:flex;min-height:32px}
+  .check input{width:18px;height:18px;accent-color:var(--venetian-red)}
+  .subhead{font-family:var(--display);font-weight:700;color:var(--lagoon-text);font-size:16px;margin:12px 0 6px;letter-spacing:.04em}
+  .rate-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 18px}
+  .rate{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+  .pick{display:flex}
+  .pick button{background:none;border:none;font-size:22px;color:var(--line);cursor:pointer;padding:2px 3px;min-width:30px;min-height:32px}
+  .pick button.on{color:var(--gold)}
+  .cl-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 14px}
+  .dl-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px}
+  .calc{background:var(--lagoon-soft);border:1px solid var(--money-line);border-radius:4px;padding:10px 14px;margin-top:12px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 18px;font-size:14px}
+  .calc div span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+  .calc b{font-family:var(--display);font-size:20px;color:var(--lagoon-text)}
+  .calc b.debt{color:var(--red-text)}
+  .mfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+  .mfoot .del{margin-right:auto}
+  .hint{font-size:13px;color:var(--muted);font-style:italic}
+  .weights{display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center}
+  .weights input[type=range]{width:180px;accent-color:var(--venetian-red)}
+  .weights output{font-family:var(--display);font-weight:700;color:var(--red-text);width:28px;text-align:right}
+  #dropWrap{display:none}
+  #dropWrap.show{display:flex}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--wine);color:#F6EFE2;
+    border:1px solid var(--gold);border-radius:5px;padding:10px 12px 10px 18px;display:flex;gap:14px;align-items:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.3);transition:transform .25s;z-index:40;max-width:92vw}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast button{background:var(--gold);color:#5E0F18;border:none;border-radius:3px;padding:6px 12px;font-family:var(--display);font-weight:700;font-size:15px;cursor:pointer}
+  .toast button.x{background:none;color:var(--gold-soft);font-size:20px;padding:0 6px}
+
+  footer{text-align:center;color:var(--muted);font-style:italic;font-size:14px;padding:20px}
+  .print-only{display:none}
+  @media(max-width:600px){header h1{font-size:34px}.grid{grid-template-columns:1fr}.cl{grid-template-columns:1fr}.toolbar .top h2{width:100%}}
+
+  @media print{
+    :root,[data-theme=dark]{--parchment:#fff;--marble:#fff;--field:#fff;--ink:#000;--muted:#444;--line:#bbb;--red-text:#8E1B26;--wine-text:#5E0F18;--lagoon-text:#2A5458;--money-bg:#f6f6f6;--lagoon-soft:#eef3f2}
+    body{background:#fff;font-size:12pt}
+    header,[data-theme=dark] header{padding:10px;background:none;color:#5E0F18!important;border-bottom:2px solid #C9A45C}
+    .st-Planning,[data-theme=dark] .st-Planning{color:#7A5A1E!important}
+    header .crest,header p,.privacy,.toolbar,#backupBanner,#strip,.stats,footer,.fav,.card .foot .btn,.fill,.toast,.overlay{display:none!important}
+    .print-only{display:block}
+    .grid{display:block}
+    .card{box-shadow:none;break-inside:avoid;margin-bottom:14px;border:1px solid #999}
+    .card .band{background:#8E1B26}
+    details.more summary{display:none}
+    body.print-one .card:not(.print-me){display:none}
+    .cl li:hover{background:none}
+    .seal{background:#fff;color:#5E0F18}
+    a{color:#000!important;text-decoration:none}
+  }
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">🎓</span>
-      <h1>College Tracker</h1>
-    </div>
-    <div class="top-actions">
-      <button class="btn primary" id="addBtn">+ Add college</button>
-      <button class="btn" id="exportBtn" title="Download your data as a JSON backup">Export</button>
-      <label class="btn" title="Load data from a JSON backup">
-        Import
-        <input type="file" id="importInput" accept="application/json,.json" hidden>
-      </label>
-      <button class="btn ghost" id="themeBtn" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
-    </div>
-  </header>
 
-  <main>
-    <section class="stats" id="stats" aria-label="Summary"></section>
+<header>
+  <div class="crest">Est. MMXXVI</div>
+  <h1>The College Ledger</h1>
+  <p>A record of schools, costs and impressions</p>
+  <div class="privacy">🔒 Private: nothing on this page leaves your computer</div>
+</header>
 
-    <section class="toolbar" aria-label="Filters">
-      <input type="search" id="search" placeholder="Search name, location, notes…" aria-label="Search">
-      <select id="statusFilter" aria-label="Filter by status"></select>
-      <select id="sortBy" aria-label="Sort by">
-        <option value="rating-desc">Rating (high → low)</option>
-        <option value="name-asc">Name (A → Z)</option>
-        <option value="deadline-asc">Deadline (soonest)</option>
-        <option value="cost-asc">Net cost (low → high)</option>
-        <option value="distance-asc">Distance (closest)</option>
-        <option value="acceptance-desc">Acceptance rate (high → low)</option>
-        <option value="updated-desc">Recently updated</option>
+<main>
+  <div id="backupBanner"></div>
+  <section id="strip"></section>
+  <section class="stats" id="stats"></section>
+
+  <section class="toolbar">
+    <div class="top">
+      <h2>My Colleges</h2>
+      <button class="btn ghost" id="quickBtn">Quick Add</button>
+      <button class="btn gold" id="addBtn">+ Add College</button>
+      <details class="menu" id="menu">
+        <summary class="btn ghost" role="button" aria-label="More options">⚙ More</summary>
+        <div class="items">
+          <button type="button" id="weightsBtn">My Priorities…</button>
+          <button type="button" id="themeBtn">Dark mode</button>
+          <hr>
+          <button type="button" id="printAllBtn">Print / PDF my list</button>
+          <button type="button" id="exportBtn">Export backup</button>
+          <button type="button" id="importBtn">Import backup</button>
+        </div>
+      </details>
+      <input type="file" id="importFile" accept=".json" hidden>
+    </div>
+    <div class="bottom">
+      <input type="search" id="search" placeholder="Search schools, majors, notes..." aria-label="Search">
+      <select id="filterStatus" aria-label="Filter by status"><option value="">All active</option></select>
+      <select id="sortBy" aria-label="Sort">
+        <option value="overall">Sort: My score</option>
+        <option value="name">Sort: Name</option>
+        <option value="distance">Sort: Distance</option>
+        <option value="netYear">Sort: Net price / yr</option>
+        <option value="totalCost">Sort: Total cost</option>
+        <option value="debt">Sort: Debt at graduation</option>
+        <option value="deadline">Sort: Next deadline</option>
+        <option value="progress">Sort: Checklist progress</option>
+        <option value="favorite">Sort: Favorites first</option>
       </select>
-      <div class="view-toggle" role="group" aria-label="View">
+      <label class="check"><input type="checkbox" id="showDropped"> Show dropped</label>
+      <div class="tabs" role="tablist">
         <button class="btn small active" data-view="cards">Cards</button>
-        <button class="btn small" data-view="table">Compare</button>
+        <button class="btn small" data-view="table">Table</button>
+        <button class="btn small" data-view="h2h">Head to Head</button>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section id="list" class="cards"></section>
-    <p id="empty" class="empty" hidden>
-      No colleges yet. Click <strong>+ Add college</strong> to start tracking.
-    </p>
-  </main>
+  <h2 class="print-only" style="font-size:22px;margin:6px 0 12px">My College List · printed <span id="printDate"></span></h2>
+  <section id="view"></section>
+</main>
 
-  <footer class="footer">
-    Your data is saved in this browser only. Use <strong>Export</strong> to back it up or move it to another device.
-  </footer>
+<footer>Saved automatically in this browser. Export a backup now and then. Clearing browser data or switching browsers starts you fresh.</footer>
 
-  <!-- Add / edit dialog -->
-  <dialog id="editor">
-    <form id="form" method="dialog">
-      <header class="dialog-head">
-        <h2 id="formTitle">Add college</h2>
-        <button type="button" class="btn ghost" id="closeBtn" aria-label="Close">✕</button>
-      </header>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-      <div class="dialog-body">
-        <fieldset>
-          <legend>Basics</legend>
-          <div class="grid">
-            <label class="span2">College name *
-              <input name="name" required placeholder="e.g. University of Michigan">
-            </label>
-            <label>Location
-              <input name="location" placeholder="City, State">
-            </label>
-            <label>Distance from home (miles)
-              <input name="distance" type="number" min="0" step="1">
-            </label>
-            <label>Website
-              <input name="website" type="url" placeholder="https://">
-            </label>
-            <label>Status
-              <select name="status"></select>
-            </label>
-            <label>Type
-              <select name="type">
-                <option value="">—</option>
-                <option>Public</option>
-                <option>Private</option>
-                <option>Community college</option>
-                <option>Other</option>
-              </select>
-            </label>
-            <label>Category
-              <select name="category">
-                <option value="">—</option>
-                <option>Reach</option>
-                <option>Target</option>
-                <option>Safety</option>
-              </select>
-            </label>
-            <label>Intended major
-              <input name="major">
-            </label>
-            <label>Acceptance rate (%)
-              <input name="acceptance" type="number" min="0" max="100" step="0.1">
-            </label>
-          </div>
-          <div class="rating-field">
-            <span>My rating</span>
-            <div class="star-input" id="starInput" role="radiogroup" aria-label="Rating"></div>
-            <input type="hidden" name="rating">
-          </div>
-        </fieldset>
+<!-- Main form -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+    <div class="mhead"><h2 id="mtitle">Add a College</h2><button type="button" data-close aria-label="Close">×</button></div>
+    <form id="form" class="mbody">
+      <fieldset>
+        <legend>The School</legend>
+        <div class="row">
+          <label>College name<input name="name" required placeholder="e.g. Georgia Tech"></label>
+          <label>City / State<input name="location" placeholder="Atlanta, GA"></label>
+          <label>Website<input name="website" placeholder="https://..."></label>
+        </div>
+        <div class="row">
+          <label>Type<select name="type"><option>Public</option><option>Private</option><option>Community College</option><option>Technical</option><option>Online</option></select></label>
+          <label>Setting<select name="setting"><option></option><option>City</option><option>Suburban</option><option>College Town</option><option>Rural</option></select></label>
+          <label>Enrollment size<input name="size" placeholder="e.g. 40,000"></label>
+          <label>Acceptance rate (%)<input name="acceptance" type="number" min="0" max="100" step="0.1"></label>
+        </div>
+      </fieldset>
 
-        <fieldset>
-          <legend>Cost (per year, USD)</legend>
-          <div class="grid">
-            <label>Tuition &amp; fees
-              <input name="tuition" type="number" min="0" step="1">
-            </label>
-            <label>Room &amp; board
-              <input name="roomBoard" type="number" min="0" step="1">
-            </label>
-            <label>Scholarships / grants
-              <input name="aid" type="number" min="0" step="1">
-            </label>
-            <label>Estimated net cost
-              <output id="netCost">—</output>
-            </label>
-          </div>
-        </fieldset>
+      <fieldset>
+        <legend>Distance & Visits</legend>
+        <div class="row">
+          <label>Miles from home<input name="distance" type="number" min="0"></label>
+          <label>Drive time<input name="driveTime" placeholder="e.g. 4 hr 15 min"></label>
+          <label>Getting there<select name="travel"><option></option><option>Drive</option><option>Fly</option><option>Drive or fly</option><option>Live at home</option></select></label>
+          <label>Visit date<input name="visitDate" type="date"></label>
+        </div>
+        <div class="row">
+          <label>Visit notes<textarea name="visitNotes" placeholder="Tour guide, dorms, what the CS building looked like, how it felt..."></textarea></label>
+        </div>
+      </fieldset>
 
-        <fieldset>
-          <legend>Application</legend>
-          <div class="grid">
-            <label>Plan
-              <select name="plan">
-                <option value="">—</option>
-                <option>Early Decision</option>
-                <option>Early Action</option>
-                <option>Restrictive Early Action</option>
-                <option>Regular Decision</option>
-                <option>Rolling</option>
-              </select>
-            </label>
-            <label>Deadline
-              <input name="deadline" type="date">
-            </label>
-            <label>Application fee ($)
-              <input name="appFee" type="number" min="0" step="1">
-            </label>
-            <label>Platform
-              <select name="platform">
-                <option value="">—</option>
-                <option>Common App</option>
-                <option>Coalition</option>
-                <option>School's own</option>
-                <option>Other</option>
-              </select>
-            </label>
-            <label>Min GPA / avg GPA
-              <input name="gpa" placeholder="e.g. 3.8 avg">
-            </label>
-            <label>Test policy / scores
-              <input name="tests" placeholder="e.g. Test optional, SAT 1400–1530">
-            </label>
-          </div>
+      <fieldset>
+        <legend>Degree</legend>
+        <div class="row">
+          <label>Major / program<input name="major" placeholder="Computer Science"></label>
+          <label>Degree type<select name="degree"><option>Bachelor's (B.S.)</option><option>Bachelor's (B.A.)</option><option>Associate's</option><option>Certificate</option><option>Master's</option><option>Combined B.S./M.S.</option></select></label>
+          <label>Years to finish<input name="years" type="number" min="0.5" max="8" step="0.5" value="4"></label>
+          <label>Minor / backup major<input name="minor"></label>
+        </div>
+        <div class="row">
+          <label>Program highlights<input name="programNotes" placeholder="Co-op, AI track, research labs..."></label>
+        </div>
+      </fieldset>
 
-          <div class="req-head">
-            <span>Requirements checklist</span>
-            <small>Tick a box once it's done</small>
-          </div>
-          <div id="reqList" class="req-list"></div>
-          <div class="req-add">
-            <input id="reqNew" placeholder="Add a custom requirement…" aria-label="New requirement">
-            <button type="button" class="btn small" id="reqAddBtn">Add</button>
-          </div>
-        </fieldset>
+      <fieldset>
+        <legend>Cost</legend>
+        <div class="subhead">What it costs (per year)</div>
+        <div class="row">
+          <label>Tuition & fees ($)<input name="tuition" type="number" min="0"></label>
+          <label>Housing & food ($)<input name="housing" type="number" min="0"></label>
+          <label>Books & other ($)<input name="other" type="number" min="0"></label>
+          <label>Yearly increase (%)<input name="increase" type="number" min="0" max="20" step="0.5" placeholder="e.g. 3"></label>
+        </div>
+        <div class="subhead">How it gets paid (per year)</div>
+        <div class="row">
+          <label>Grants & scholarships ($)<input name="grants" type="number" min="0" title="Free money you never pay back"></label>
+          <label>Loans ($)<input name="loans" type="number" min="0" title="Money you pay back later, with interest"></label>
+          <label>Loan interest rate (%)<input name="loanRate" type="number" min="0" max="20" step="0.01" placeholder="6.52"></label>
+          <label>Work-study ($)<input name="workStudy" type="number" min="0" title="Money you earn from a campus job"></label>
+        </div>
+        <div class="subhead">How sure are these numbers?</div>
+        <div class="row">
+          <label>Where they came from<select name="source">
+            <option value="">Not sure yet</option><option>Official aid letter</option><option>Net price calculator</option><option>School website (sticker price)</option><option>My own guess</option>
+          </select></label>
+          <label>Could be off by ± ($/yr)<input name="uncertainty" type="number" min="0" placeholder="e.g. 5700"></label>
+          <label>Numbers last checked<input name="lastChecked" type="date"></label>
+        </div>
+        <div class="row">
+          <label>Net price calculator link<input name="npcLink" placeholder="Paste the school's calculator URL"></label>
+        </div>
+        <div class="calc" id="calc"></div>
+        <p class="hint" style="margin-top:6px">Net price = costs minus grants and scholarships only. Loans and work-study don't lower the price, they're just ways to pay it. Loan payback assumes a standard 10-year plan at your rate (6.52% is the 2026–27 federal undergrad rate). Unsubsidized loans also build interest while you're in school, so the real number can be a bit higher.</p>
+      </fieldset>
 
-        <fieldset>
-          <legend>Thoughts</legend>
-          <div class="grid">
-            <label>Pros
-              <textarea name="pros" rows="3" placeholder="One per line"></textarea>
-            </label>
-            <label>Cons
-              <textarea name="cons" rows="3" placeholder="One per line"></textarea>
-            </label>
-            <label class="span2">Personal notes
-              <textarea name="notes" rows="4" placeholder="Visit impressions, people you talked to, anything else…"></textarea>
-            </label>
-          </div>
-        </fieldset>
+      <fieldset>
+        <legend>Applying</legend>
+        <div class="row">
+          <label>Status<select name="status" id="statusSelect"></select></label>
+          <label>Decision date<input name="decision" type="date"></label>
+          <label>Application fee ($)<input name="appFee" type="number" min="0"></label>
+          <label>Required tests / essays<input name="requirements" placeholder="SAT optional, 2 essays..."></label>
+        </div>
+        <div class="row" id="dropWrap" style="margin-top:10px">
+          <label style="flex:1">Why I dropped it<input name="dropReason" placeholder="Too expensive, no CS co-op, too far..."></label>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" name="visited"> Visited campus</label>
+          <label class="check"><input type="checkbox" name="favorite"> Favorite</label>
+        </div>
+        <div class="subhead">Deadlines</div>
+        <div id="dlEdit"></div>
+        <button type="button" class="btn ghost small" id="addDl">+ Add deadline</button>
+        <p class="hint" style="margin-top:6px">Scholarship and aid deadlines are often earlier than the application deadline. Add them all.</p>
+        <div class="subhead">Checklist</div>
+        <div class="cl-edit" id="clEdit"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Ratings</legend>
+        <div class="rate-row" id="rateRow"></div>
+        <p class="hint" style="margin-top:8px">Click or tab to a star (Enter picks it). Pick the same star again to clear. Rate at least 4 for a solid score.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Notes</legend>
+        <div class="row">
+          <label>Pros (one per line)<textarea name="pros"></textarea></label>
+          <label>Cons (one per line)<textarea name="cons"></textarea></label>
+        </div>
+        <label style="margin-top:10px">General notes<textarea name="notes" style="min-height:110px" placeholder="Impressions, people you talked to, things to look into..."></textarea></label>
+      </fieldset>
+
+      <div class="mfoot">
+        <button type="button" class="btn ghost del" id="deleteBtn">Delete</button>
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn">Save</button>
       </div>
-
-      <footer class="dialog-foot">
-        <button type="button" class="btn danger" id="deleteBtn" hidden>Delete</button>
-        <span class="spacer"></span>
-        <button type="button" class="btn" id="cancelBtn">Cancel</button>
-        <button type="submit" class="btn primary">Save</button>
-      </footer>
     </form>
-  </dialog>
+  </div>
+</div>
 
-  <script src="app.js"></script>
+<!-- Quick add -->
+<div class="overlay" id="quickOverlay">
+  <div class="modal narrow" role="dialog" aria-modal="true">
+    <div class="mhead"><h2>Quick Add</h2><button type="button" data-close aria-label="Close">×</button></div>
+    <form id="quickForm" class="mbody">
+      <div class="row">
+        <label>College name<input name="name" required></label>
+        <label>Major<input name="major"></label>
+      </div>
+      <p class="hint" style="margin:10px 0">Just get it on the list. Fill in the rest whenever.</p>
+      <div class="mfoot">
+        <button type="button" class="btn ghost" id="quickMore">Add & keep going</button>
+        <button type="submit" class="btn">Add</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Weights -->
+<div class="overlay" id="weightsOverlay">
+  <div class="modal narrow" role="dialog" aria-modal="true">
+    <div class="mhead"><h2>My Priorities</h2><button type="button" data-close aria-label="Close">×</button></div>
+    <div class="mbody">
+      <p class="hint" style="margin-bottom:12px">How much should each rating count toward your score? 0 means ignore it, 5 means it matters most.</p>
+      <div class="weights" id="weightsList"></div>
+      <div class="mfoot" style="margin-top:16px">
+        <button type="button" class="btn ghost" id="weightsReset">Reset to equal</button>
+        <button type="button" class="btn" data-close>Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY="collegeLedger.v1", SETTINGS="collegeLedger.settings";
+const STATUSES=["Researching","Planning","Applied","Accepted","Waitlisted","Rejected","Committed","Dropped"];
+const SUBMITTED=["Applied","Accepted","Waitlisted","Rejected","Committed"];
+const RATINGS=[["academics","Academics"],["program","My Program"],["campus","Campus"],["location","Location"],
+  ["value","Value for Cost"],["social","Social Life"],["housing","Housing"],["food","Food"],["vibe","Gut Feeling"]];
+const CHECKLIST=[["essays","Essays done"],["transcript","Transcript sent"],["recs","Rec letters requested"],
+  ["scores","Test scores sent"],["fafsa","FAFSA submitted"],["css","CSS Profile (if needed)"],
+  ["fee","App fee paid"],["submitted","Application submitted"],["scholarships","Scholarships applied"],["housingApp","Housing deposit"]];
+const APP_DL=["Early Action","Early Decision","Restrictive Early Action","Regular Decision","Rolling (priority)"];
+const AID_DL=["Priority Scholarship","Scholarship","FAFSA / Financial Aid","CSS Profile"];
+const DL_TYPES=[...APP_DL,...AID_DL,"Honors Program","Housing","Enrollment Deposit","Other"];
+const STALE_DAYS=90, BACKUP_DAYS=14, MIN_RATINGS=4, DEFAULT_RATE=6.52;
+
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d;}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){console.warn("save failed",e);}}};
+let colleges=store.get(KEY,[]).map(migrate);
+let settings=Object.assign({weights:{},lastExport:null,bannerSnooze:null,theme:"light",h2h:[]},store.get(SETTINGS,{}));
+let view="cards", editingId=null, draftRatings={}, draftDl=[], tableSort={key:"overall",dir:-1};
+
+function migrate(c){
+  if(c.aid!=null && c.grants==null){c.grants=c.aid; delete c.aid;}
+  c.checklist=c.checklist||{}; c.ratings=c.ratings||{};
+  if(!Array.isArray(c.deadlines)){ c.deadlines = c.deadline ? [{type:"Regular Decision",date:c.deadline}] : []; delete c.deadline; }
+  return c;
+}
+const save=()=>store.set(KEY,colleges);
+const saveSettings=()=>store.set(SETTINGS,settings);
+
+/* helpers */
+const $=s=>document.querySelector(s);
+const num=v=>(v===""||v==null||isNaN(+v))?null:+v;
+const money=v=>v==null?"—":"$"+Math.round(v).toLocaleString();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const url=u=>/^https?:\/\//i.test(u)?u:"https://"+u;
+const weight=k=>settings.weights[k]??3;
+const todayISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
+function daysUntil(d){if(!d)return null;const t=new Date(d+"T00:00:00"),n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/86400000);}
+function fmtDate(d){return d?new Date(d+"T00:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"—";}
+const byId=id=>colleges.find(x=>x.id===id);
+
+function costs(c){
+  const t=num(c.tuition),h=num(c.housing),o=num(c.other), has=[t,h,o].some(v=>v!=null);
+  const yrs=num(c.years)||4, inc=(num(c.increase)||0)/100;
+  const grants=num(c.grants)||0, loans=num(c.loans)||0, ws=num(c.workStudy)||0;
+  const debt=loans*yrs, rate=(num(c.loanRate)??DEFAULT_RATE)/100/12, n=120;
+  const monthly=debt? (rate? debt*rate/(1-Math.pow(1+rate,-n)) : debt/n) : 0;
+  const payback={monthly, total:monthly*n};
+  if(!has) return {gross:null,net:null,total:null,payNow:null,debt:debt||null,payback,years:yrs,range:null};
+  const gross=(t||0)+(h||0)+(o||0), net=Math.max(0,gross-grants);
+  let total=0; const full=Math.floor(yrs), part=yrs-full;
+  for(let i=0;i<full;i++) total+=Math.max(0,gross*Math.pow(1+inc,i)-grants);
+  if(part) total+=Math.max(0,gross*Math.pow(1+inc,full)-grants)*part;
+  const u=num(c.uncertainty);
+  return {gross,net,total,payNow:Math.max(0,net-loans-ws),debt,payback,years:yrs,range:u?[Math.max(0,net-u),net+u]:null};
+}
+function scoreInfo(c){
+  let sum=0,w=0,count=0;
+  for(const [k] of RATINGS){const v=c.ratings?.[k]; if(v>0 && weight(k)>0){sum+=v*weight(k);w+=weight(k);count++;}}
+  return {score:w?sum/w:null,count,thin:count<MIN_RATINGS};
+}
+const score=c=>scoreInfo(c).score;
+function progress(c){const done=CHECKLIST.filter(([k])=>c.checklist?.[k]).length;return{done,total:CHECKLIST.length,pct:done/CHECKLIST.length};}
+function isStale(c){ if(costs(c).gross==null) return false; if(!c.lastChecked) return true; return -daysUntil(c.lastChecked)>STALE_DAYS; }
+function upcoming(c){
+  const sub=SUBMITTED.includes(c.status);
+  return (c.deadlines||[]).filter(d=>d.date && daysUntil(d.date)>=0 && !(sub && APP_DL.includes(d.type)))
+    .map(d=>({...d,days:daysUntil(d.date)})).sort((a,b)=>a.days-b.days);
+}
+const nextDl=c=>upcoming(c)[0]||null;
+function stars(n){let s="";for(let i=1;i<=5;i++)s+=i<=n?"★":'<span class="off">★</span>';return `<span class="stars" aria-label="${n} of 5">${s}</span>`;}
+
+/* toast */
+let toastTimer;
+function toast(msg,actionLabel,action,ms=7000){
+  const t=$("#toast"); clearTimeout(toastTimer);
+  t.innerHTML=`<span>${msg}</span>${actionLabel?`<button type="button" id="toastAct">${actionLabel}</button>`:""}<button type="button" class="x" aria-label="Dismiss">×</button>`;
+  t.classList.add("show");
+  if(actionLabel) $("#toastAct").onclick=()=>{action();hideToast();};
+  t.querySelector(".x").onclick=hideToast;
+  toastTimer=setTimeout(hideToast,ms);
+}
+function hideToast(){$("#toast").classList.remove("show");}
+function suggestApplied(c){
+  if(c.checklist?.submitted && ["Researching","Planning"].includes(c.status))
+    toast(`Application submitted for ${esc(c.name)}. Mark it as Applied?`,"Mark Applied",()=>{c.status="Applied";save();render();},10000);
+}
+
+/* filtering */
+function filtered(){
+  const q=$("#search").value.trim().toLowerCase(), st=$("#filterStatus").value, showDropped=$("#showDropped").checked;
+  let list=colleges.filter(c=>{
+    if(st){if(c.status!==st)return false;} else if(c.status==="Dropped"&&!showDropped) return false;
+    if(!q) return true;
+    return [c.name,c.location,c.major,c.minor,c.notes,c.pros,c.cons,c.programNotes,c.degree,c.visitNotes,c.dropReason].join(" ").toLowerCase().includes(q);
+  });
+  const nl=(a,b,dir=1)=>(a==null)-(b==null)||(a==null?0:(a-b)*dir);
+  const by=$("#sortBy").value;
+  list.sort((a,b)=>{switch(by){
+    case "name":return a.name.localeCompare(b.name);
+    case "distance":return nl(num(a.distance),num(b.distance));
+    case "netYear":return nl(costs(a).net,costs(b).net);
+    case "totalCost":return nl(costs(a).total,costs(b).total);
+    case "debt":return nl(costs(a).debt,costs(b).debt);
+    case "deadline":return nl(nextDl(a)?.days??null,nextDl(b)?.days??null);
+    case "progress":return progress(b).pct-progress(a).pct;
+    case "favorite":return (!!b.favorite-!!a.favorite)||nl(score(a),score(b),-1);
+    default:{const A=scoreInfo(a),B=scoreInfo(b);return (A.thin-B.thin)||nl(A.score,B.score,-1);}
+  }});
+  return list;
+}
+
+/* render pieces */
+function renderBanner(){
+  const el=$("#backupBanner"), days=settings.lastExport?-daysUntil(settings.lastExport):Infinity;
+  const snoozed=settings.bannerSnooze&&-daysUntil(settings.bannerSnooze)<3;
+  if(!colleges.length||days<BACKUP_DAYS||snoozed){el.innerHTML="";return;}
+  el.innerHTML=`<div class="banner"><span>📜 ${settings.lastExport?`It's been ${days} days since your last backup.`:"You haven't saved a backup yet."} If your browser data gets cleared, your list goes with it.</span>
+    <button class="btn small" id="bannerExport">Back up now</button><button class="btn ghost small" id="bannerLater">Later</button></div>`;
+  $("#bannerExport").onclick=exportData;
+  $("#bannerLater").onclick=()=>{settings.bannerSnooze=todayISO();saveSettings();renderBanner();};
+}
+function renderStrip(){
+  const items=[];
+  colleges.filter(c=>c.status!=="Dropped").forEach(c=>{
+    upcoming(c).filter(d=>d.days<=30).forEach(d=>items.push({c,d:d.days,what:d.type}));
+    const r=daysUntil(c.decision); if(r!=null&&r>=0&&r<=30) items.push({c,d:r,what:"Decision"});
+  });
+  items.sort((a,b)=>a.d-b.d);
+  $("#strip").innerHTML=items.length?`<div class="strip"><h4>Coming up in the next 30 days</h4><ul>
+    ${items.map(i=>`<li class="${i.d<=7?"urgent":""}"><button type="button" data-edit="${i.c.id}"><b>${i.d===0?"Today":i.d+"d"}</b> · ${esc(i.c.name)} <span class="tag">${esc(i.what)}</span></button></li>`).join("")}</ul></div>`:"";
+}
+function renderStats(){
+  const active=colleges.filter(c=>c.status!=="Dropped");
+  const applied=active.filter(c=>SUBMITTED.includes(c.status)).length;
+  const accepted=active.filter(c=>["Accepted","Committed"].includes(c.status)).length;
+  const nets=active.map(c=>costs(c).net).filter(v=>v!=null);
+  const scored=active.map(c=>({c,...scoreInfo(c)})).filter(x=>x.score!=null);
+  const solid=scored.filter(x=>!x.thin), pool=solid.length?solid:scored;
+  const top=pool.sort((a,b)=>b.score-a.score)[0];
+  const stale=active.filter(isStale).length;
+  $("#stats").innerHTML=`
+    <div class="stat"><div class="num">${active.length}</div><div class="lbl">On my list</div></div>
+    <div class="stat"><div class="num">${applied}</div><div class="lbl">Applied</div></div>
+    <div class="stat"><div class="num">${accepted}</div><div class="lbl">Accepted</div></div>
+    <div class="stat"><div class="num">${nets.length?money(Math.min(...nets)):"—"}</div><div class="lbl">Lowest net price / yr</div></div>
+    <div class="stat"><div class="num" style="font-size:${top?22:30}px">${top?esc(top.c.name):"—"}</div><div class="lbl">My top score${top&&top.thin?" (few ratings)":""}</div></div>
+    <div class="stat"><div class="num" style="color:${stale?"var(--red-text)":"var(--lagoon-text)"}">${stale}</div><div class="lbl">Costs to re-check</div></div>`;
+}
+
+function card(c){
+  const k=costs(c), si=scoreInfo(c), p=progress(c), nd=nextDl(c);
+  const facts=[
+    ["Degree", c.major?esc(c.major)+(c.degree?` <span class="hint">${esc(c.degree.replace(/ \(.*\)/,""))}, ${k.years} yrs</span>`:""):null],
+    ["Distance", num(c.distance)!=null?(+c.distance).toLocaleString()+" mi"+(c.driveTime?" · "+esc(c.driveTime):""):(c.driveTime?esc(c.driveTime):null)],
+    ["Acceptance", num(c.acceptance)!=null?c.acceptance+"%":null],
+    ["Next deadline", nd?`<span class="${nd.days<=30?"soon":""}">${fmtDate(nd.date)} (${nd.days}d)</span><div class="hint">${esc(nd.type)}</div>`:null],
+    ["Setting", c.setting?esc(c.setting):null],
+    ["Visited", c.visitDate?fmtDate(c.visitDate):(c.visited?"Yes":null)],
+  ].filter(f=>f[1]);
+  const rated=RATINGS.filter(([key])=>c.ratings?.[key]>0)
+    .map(([key,l])=>`<span>${l}${weight(key)===0?" <i class='hint'>(ignored)</i>":""}</span>${stars(c.ratings[key])}`).join("");
+  const pros=(c.pros||"").split("\n").filter(Boolean), cons=(c.cons||"").split("\n").filter(Boolean);
+  const sparse = facts.length<3 && k.gross==null && si.score==null;
+  const allDl=(c.deadlines||[]).filter(d=>d.date).sort((a,b)=>a.date.localeCompare(b.date));
+  return `<article class="card ${c.status==="Dropped"?"dropped":""}" data-card="${c.id}">
+    <div class="band"></div>
+    <div class="head">
+      <div>
+        <h3>${esc(c.name)}</h3>
+        <div class="loc">${esc(c.location||"Location not set")}${c.type?" · "+esc(c.type):""}</div>
+        <div style="margin-top:6px"><span class="pill st-${c.status}">${c.status}</span>${isStale(c)?`<span class="warn" title="Costs haven't been checked in ${STALE_DAYS}+ days">Re-check costs</span>`:""}</div>
+      </div>
+      <button class="fav ${c.favorite?"on":""}" data-fav="${c.id}" aria-label="${c.favorite?"Remove from":"Add to"} favorites" aria-pressed="${!!c.favorite}">★</button>
+    </div>
+    <div class="body">
+      ${c.status==="Dropped"&&c.dropReason?`<p class="hint" style="font-size:15px">Dropped because: ${esc(c.dropReason)}</p>`:""}
+      ${facts.length?`<div class="facts">${facts.map(([kk,v])=>`<div class="fact"><div class="k">${kk}</div><div class="v">${v}</div></div>`).join("")}</div>`:""}
+      ${sparse?`<button type="button" class="fill" data-edit="${c.id}">Fill in details →</button>`:""}
+      ${k.gross!=null?`<div class="money"><div class="facts">
+        <div class="fact"><div class="k">Net price / yr</div><div class="v">${money(k.net)}${k.range?`<div class="hint">${money(k.range[0])} to ${money(k.range[1])}</div>`:""}</div></div>
+        <div class="fact"><div class="k">Total (${k.years} yrs)</div><div class="v">${money(k.total)}</div></div>
+        <div class="fact"><div class="k">Out of pocket / yr</div><div class="v">${money(k.payNow)}</div></div>
+        <div class="fact"><div class="k">Debt at graduation</div><div class="v ${k.debt?"debt":""}">${k.debt?money(k.debt):"$0"}${k.debt?`<div class="hint">~${money(k.payback.monthly)}/mo for 10 yrs · ${money(k.payback.total)} paid back</div>`:""}</div></div>
+      </div>${c.source||c.lastChecked?`<div class="hint" style="margin-top:4px">${c.source?"From: "+esc(c.source):""}${c.source&&c.lastChecked?" · ":""}${c.lastChecked?"checked "+fmtDate(c.lastChecked):""}</div>`:""}</div>`:""}
+      ${si.score!=null?`<div class="overall"><div class="sealwrap"><div class="seal ${si.thin?"thin":""}" title="${si.thin?"Only "+si.count+" ratings so far. Rate more for a solid score.":""}">${si.score.toFixed(1)}</div>
+        <small>${si.count} of ${RATINGS.length}<br>rated</small></div><div class="ratings" style="flex:1">${rated}</div></div>`:""}
+      <div class="progress"><div class="lbl"><span>Checklist</span><span>${p.done} / ${p.total}</span></div><div class="bar"><i style="width:${p.pct*100}%"></i></div></div>
+      <details class="more"><summary>Checklist, deadlines & notes</summary>
+        <ul class="cl">${CHECKLIST.map(([key,l])=>`<li role="checkbox" tabindex="0" aria-checked="${!!c.checklist?.[key]}" data-cl="${c.id}" data-key="${key}">${l}</li>`).join("")}</ul>
+        ${allDl.length?`<div class="sub">All deadlines</div><div class="ratings">${allDl.map(d=>`<span>${esc(d.type)}</span><span class="${daysUntil(d.date)<0?"hint":""}">${fmtDate(d.date)}</span>`).join("")}</div>`:""}
+        ${c.visitNotes?`<div class="sub">Visit notes${c.visitDate?" · "+fmtDate(c.visitDate):""}</div><div class="notes">${esc(c.visitNotes)}</div>`:""}
+        ${(pros.length||cons.length)?`<div class="pc">
+          <div class="pros"><h4>Pros</h4><ul>${pros.map(x=>`<li>${esc(x)}</li>`).join("")||"<li>—</li>"}</ul></div>
+          <div class="cons"><h4>Cons</h4><ul>${cons.map(x=>`<li>${esc(x)}</li>`).join("")||"<li>—</li>"}</ul></div></div>`:""}
+        ${c.notes?`<div class="sub">Notes</div><div class="notes">${esc(c.notes)}</div>`:""}
+      </details>
+    </div>
+    <div class="foot">
+      <div class="links">
+        ${c.website?`<a href="${esc(url(c.website))}" target="_blank" rel="noopener">Website ↗</a>`:""}
+        ${c.npcLink?`<a href="${esc(url(c.npcLink))}" target="_blank" rel="noopener">Net price calc ↗</a>`:""}
+      </div>
+      <button class="btn ghost small" data-print="${c.id}">Print</button>
+      <button class="btn ghost small" data-edit="${c.id}">Edit</button>
+    </div>
+  </article>`;
+}
+function renderCards(list){ return list.length?`<div class="grid">${list.map(card).join("")}</div>`:emptyState(); }
+
+const COLS=[
+  ["name","College",c=>`<button type="button" data-edit="${c.id}">${esc(c.name)}</button>`,c=>c.name],
+  ["status","Status",c=>`<span class="pill st-${c.status}">${c.status}</span>`,c=>STATUSES.indexOf(c.status)],
+  ["overall","My Score",c=>{const s=scoreInfo(c);return s.score==null?"—":s.score.toFixed(1)+(s.thin?` <span class="hint">(${s.count})</span>`:"");},c=>score(c)],
+  ["major","Major",c=>esc(c.major||"—"),c=>c.major||""],
+  ["years","Yrs",c=>costs(c).years,c=>costs(c).years],
+  ["distance","Miles",c=>num(c.distance)?.toLocaleString()??"—",c=>num(c.distance)],
+  ["net","Net / yr",c=>money(costs(c).net)+(isStale(c)?" <span class='warn'>!</span>":""),c=>costs(c).net],
+  ["total","Total",c=>money(costs(c).total),c=>costs(c).total],
+  ["payNow","Pocket / yr",c=>money(costs(c).payNow),c=>costs(c).payNow],
+  ["debt","Debt",c=>{const k=costs(c);return k.debt?money(k.debt):(k.gross!=null?"$0":"—");},c=>{const k=costs(c);return k.gross!=null?(k.debt||0):(k.debt||null);}],
+  ["monthly","Loan / mo",c=>{const k=costs(c);return k.debt?money(k.payback.monthly):(k.gross!=null?"$0":"—");},c=>{const k=costs(c);return k.gross!=null||k.debt?Math.round(k.payback.monthly):null;}],
+  ["acceptance","Accept %",c=>num(c.acceptance)!=null?c.acceptance+"%":"—",c=>num(c.acceptance)],
+  ["deadline","Next Deadline",c=>{const d=nextDl(c);return d?`${fmtDate(d.date)} <span class="hint">${esc(d.type)}</span>`:"—";},c=>nextDl(c)?.days??null],
+  ["progress","Checklist",c=>`${progress(c).done}/${CHECKLIST.length}`,c=>progress(c).done],
+];
+const LOW=["distance","net","total","payNow","debt","monthly"], HIGH=["overall","progress",...RATINGS.map(r=>r[0])];
+function bestMap(list,cols){
+  const best={}; if(list.length<2) return best;
+  cols.forEach(([key,,,val])=>{const vals=list.map(val).filter(v=>v!=null&&v!=="");if(!vals.length)return;
+    if(LOW.includes(key))best[key]=Math.min(...vals); if(HIGH.includes(key))best[key]=Math.max(...vals);});
+  return best;
+}
+function renderTable(list){
+  if(!list.length) return emptyState();
+  const cols=[...COLS,...RATINGS.map(([k,l])=>[k,l+` ×${weight(k)}`,c=>c.ratings?.[k]||"—",c=>c.ratings?.[k]||null])];
+  const best=bestMap(list,cols), sc=cols.find(c=>c[0]===tableSort.key)||cols[2];
+  const rows=[...list].sort((a,b)=>{const x=sc[3](a),y=sc[3](b);if(x==null)return 1;if(y==null)return -1;
+    return (typeof x==="string"?x.localeCompare(y):x-y)*tableSort.dir;});
+  return `<div class="table-wrap"><table>
+    <thead><tr>${cols.map(([k,l])=>`<th aria-sort="${tableSort.key===k?(tableSort.dir>0?"ascending":"descending"):"none"}"><button type="button" data-sort="${k}">${l}${tableSort.key===k?(tableSort.dir>0?" ▲":" ▼"):""}</button></th>`).join("")}</tr></thead>
+    <tbody>${rows.map(c=>`<tr>${cols.map(([k,,show,val],i)=>{const v=val(c),b=best[k]!=null&&v===best[k];
+      return `<td class="${i===0?"name":""}">${b?`<span class="best">${show(c)}</span>`:show(c)}</td>`;}).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="hint" style="margin-top:8px">Click a header to sort. Teal is the best in each column. ×N is how much that rating counts. A number in (parentheses) after a score means it's based on only that many ratings. A red ! means the costs need re-checking.</p>`;
+}
+
+function renderH2H(){
+  const pool=colleges.filter(c=>c.status!=="Dropped"||$("#showDropped").checked).sort((a,b)=>a.name.localeCompare(b.name));
+  if(pool.length<2) return `<div class="empty"><h2>Need at least two schools</h2><p>Add another college to compare them head to head.</p></div>`;
+  let ids=settings.h2h.filter(id=>pool.some(c=>c.id===id));
+  if(ids.length<2){ ids=[...new Set([...ids,...filtered().map(c=>c.id)])].slice(0,2); }
+  const picks=ids.map(byId);
+  const sel=(i)=>`<select data-h2h="${i}" aria-label="School ${i+1}"><option value="">${i===2?"(optional third school)":"Pick a school"}</option>
+    ${pool.map(c=>`<option value="${c.id}" ${ids[i]===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>`;
+  const rows=[
+    ["The Basics"],
+    ["status","Status",c=>`<span class="pill st-${c.status}">${c.status}</span>`,()=>null],
+    ["overall","My score",c=>{const s=scoreInfo(c);return s.score==null?"—":`${s.score.toFixed(1)} <span class="hint">(${s.count} of ${RATINGS.length})</span>`;},c=>score(c)],
+    ["major","Major",c=>esc(c.major||"—"),()=>null],
+    ["loc","Location",c=>esc(c.location||"—"),()=>null],
+    ["distance","Distance",c=>num(c.distance)!=null?(+c.distance).toLocaleString()+" mi":"—",c=>num(c.distance)],
+    ["acc","Acceptance",c=>num(c.acceptance)!=null?c.acceptance+"%":"—",()=>null],
+    ["Money"],
+    ["net","Net price / yr",c=>money(costs(c).net),c=>costs(c).net],
+    ["total","Total cost",c=>money(costs(c).total),c=>costs(c).total],
+    ["payNow","Out of pocket / yr",c=>money(costs(c).payNow),c=>costs(c).payNow],
+    ["debt","Debt at graduation",c=>{const k=costs(c);return k.debt?money(k.debt):(k.gross!=null?"$0":"—");},c=>{const k=costs(c);return k.gross!=null?(k.debt||0):null;}],
+    ["monthly","Loan payment / mo",c=>{const k=costs(c);return k.debt?money(k.payback.monthly):(k.gross!=null?"$0":"—");},c=>{const k=costs(c);return k.gross!=null?Math.round(k.payback.monthly):null;}],
+    ["How It Feels"],
+    ...RATINGS.map(([k,l])=>[k,`${l} <span class="hint">×${weight(k)}</span>`,c=>c.ratings?.[k]?stars(c.ratings[k]):"—",c=>c.ratings?.[k]||null]),
+    ["Applying"],
+    ["deadline","Next deadline",c=>{const d=nextDl(c);return d?`${fmtDate(d.date)}<div class="hint">${esc(d.type)}</div>`:"—";},()=>null],
+    ["progress","Checklist",c=>`${progress(c).done} / ${CHECKLIST.length}`,c=>progress(c).done],
+    ["pros","Pros",c=>esc((c.pros||"—").split("\n").filter(Boolean).join(" · ")),()=>null],
+    ["cons","Cons",c=>esc((c.cons||"—").split("\n").filter(Boolean).join(" · ")),()=>null],
+  ];
+  const best=bestMap(picks,rows.filter(r=>r.length>1));
+  return `<div class="h2h-pick">${sel(0)}${sel(1)}${sel(2)}</div>
+  <div class="table-wrap"><table class="h2h">
+    <thead><tr><th class="rowhead"></th>${picks.map(c=>`<th>${esc(c.name)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r=>r.length===1?`<tr class="group"><td colspan="${picks.length+1}">${r[0]}</td></tr>`:
+      `<tr><th class="rowhead" scope="row">${r[1]}</th>${picks.map(c=>{const v=r[3](c),b=best[r[0]]!=null&&v===best[r[0]];
+        return `<td>${b?`<span class="best">${r[2](c)}</span>`:r[2](c)}</td>`;}).join("")}</tr>`).join("")}</tbody>
+  </table></div><p class="hint" style="margin-top:8px">Teal marks the winner in each row.</p>`;
+}
+
+function emptyState(){
+  return colleges.length?`<div class="empty"><h2>No matches</h2><p>Try a different search or filter.</p></div>`
+    :`<div class="empty"><h2>Your ledger is empty</h2><p>Add your first college to begin.</p><br>
+      <button class="btn ghost" onclick="openQuick()">Quick Add</button> <button class="btn gold" onclick="openForm()">+ Add College</button></div>`;
+}
+function render(){
+  renderBanner(); renderStrip(); renderStats();
+  const open=new Set([...document.querySelectorAll(".card details[open]")].map(d=>d.closest(".card").dataset.card));
+  $("#view").innerHTML = view==="cards"?renderCards(filtered()) : view==="table"?renderTable(filtered()) : renderH2H();
+  document.querySelectorAll(".card").forEach(cd=>{if(open.has(cd.dataset.card)) cd.querySelector("details").open=true;});
+}
+
+/* overlays */
+let lastFocus=null;
+function openOv(id){lastFocus=document.activeElement;$(id).classList.add("open");}
+function closeAll(){document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("open"));editingId=null;lastFocus?.focus?.();}
+document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{
+  if(e.target===o||e.target.closest("[data-close]")){closeAll();render();}
+}));
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){closeAll();$("#menu").open=false;}
+  if((e.key==="Enter"||e.key===" ")&&e.target.matches("[role=checkbox]")){e.preventDefault();e.target.click();}
+});
+
+/* main form */
+const form=$("#form");
+$("#rateRow").innerHTML=RATINGS.map(([k,l])=>`<div class="rate"><span id="rl_${k}">${l}</span><span class="pick" role="group" aria-labelledby="rl_${k}" data-rate="${k}">
+  ${[1,2,3,4,5].map(i=>`<button type="button" data-v="${i}" aria-label="${l}: ${i} star${i>1?"s":""}">★</button>`).join("")}</span></div>`).join("");
+$("#clEdit").innerHTML=CHECKLIST.map(([k,l])=>`<label class="check"><input type="checkbox" name="cl_${k}"> ${l}</label>`).join("");
+function paintRatings(){document.querySelectorAll(".pick").forEach(p=>{const v=draftRatings[p.dataset.rate]||0;
+  p.querySelectorAll("button").forEach(s=>{const on=+s.dataset.v<=v;s.classList.toggle("on",on);s.setAttribute("aria-pressed",+s.dataset.v===v);});});}
+$("#rateRow").addEventListener("click",e=>{const s=e.target.closest("button[data-v]");if(!s)return;
+  const k=s.parentElement.dataset.rate,v=+s.dataset.v; draftRatings[k]=draftRatings[k]===v?0:v; paintRatings();});
+
+function paintDl(){
+  $("#dlEdit").innerHTML=draftDl.map((d,i)=>`<div class="dl-row">
+    <select data-dl="${i}" data-f="type" aria-label="Deadline type">${DL_TYPES.map(t=>`<option ${d.type===t?"selected":""}>${t}</option>`).join("")}</select>
+    <input type="date" data-dl="${i}" data-f="date" value="${esc(d.date||"")}" aria-label="Deadline date">
+    <button type="button" class="btn ghost small" data-dlrm="${i}" aria-label="Remove deadline">✕</button></div>`).join("")
+    || `<p class="hint" style="margin-bottom:8px">No deadlines yet.</p>`;
+}
+$("#dlEdit").addEventListener("input",e=>{const i=e.target.dataset.dl;if(i==null)return;draftDl[i][e.target.dataset.f]=e.target.value;});
+$("#dlEdit").addEventListener("click",e=>{const i=e.target.dataset.dlrm;if(i==null)return;draftDl.splice(i,1);paintDl();});
+$("#addDl").onclick=()=>{const used=draftDl.map(d=>d.type);draftDl.push({type:DL_TYPES.find(t=>!used.includes(t))||"Other",date:""});paintDl();
+  $("#dlEdit").querySelector(".dl-row:last-child input")?.focus();};
+
+function updateCalc(){
+  const k=costs(Object.fromEntries(new FormData(form)));
+  $("#calc").innerHTML=`
+    <div><span>Sticker / yr</span><b>${money(k.gross)}</b></div>
+    <div><span>Net price / yr</span><b>${money(k.net)}</b>${k.range?`<div class="hint">${money(k.range[0])} to ${money(k.range[1])}</div>`:""}</div>
+    <div><span>Total, ${k.years} yrs</span><b>${money(k.total)}</b></div>
+    <div><span>Out of pocket / yr</span><b>${money(k.payNow)}</b></div>
+    <div><span>Debt at graduation</span><b class="debt">${k.debt?money(k.debt):"$0"}</b></div>
+    <div><span>Paying it back</span><b class="debt">${k.debt?money(k.payback.monthly)+"/mo":"$0"}</b>${k.debt?`<div class="hint">${money(k.payback.total)} total over 10 yrs</div>`:""}</div>`;
+}
+form.addEventListener("input",e=>{
+  const n=e.target.name;
+  if(n==="source"&&e.target.value==="Net price calculator"&&!form.elements.uncertainty.value) form.elements.uncertainty.value=5700;
+  if(n==="source"&&e.target.value==="Official aid letter") form.elements.uncertainty.value="";
+  if(["tuition","housing","other","grants","loans","workStudy"].includes(n)) form.elements.lastChecked.value=todayISO();
+  if(n==="visitDate"&&e.target.value) form.elements.visited.checked=true;
+  if(n==="status") $("#dropWrap").classList.toggle("show",e.target.value==="Dropped");
+  updateCalc();
+});
+
+function openForm(id=null){
+  closeAll(); $("#menu").open=false; editingId=id; form.reset();
+  const c=id?byId(id):null;
+  draftRatings=c?{...c.ratings}:{};
+  draftDl=(c?.deadlines?.length)?c.deadlines.map(d=>({...d})):[{type:"Regular Decision",date:""}];
+  if(c){
+    for(const [k,v] of Object.entries(c)){const el=form.elements[k];if(!el||!el.type)continue;
+      if(el.type==="checkbox")el.checked=!!v; else el.value=v??"";}
+    CHECKLIST.forEach(([k])=>form.elements["cl_"+k].checked=!!c.checklist?.[k]);
+  }
+  $("#dropWrap").classList.toggle("show",form.elements.status.value==="Dropped");
+  $("#mtitle").textContent=c?"Edit "+c.name:"Add a College";
+  $("#deleteBtn").style.visibility=c?"visible":"hidden";
+  paintRatings(); paintDl(); updateCalc(); openOv("#overlay");
+  setTimeout(()=>form.elements.name.focus(),50);
+}
+form.addEventListener("submit",e=>{
+  e.preventDefault();
+  const d={};
+  for(const el of form.elements){ if(!el.name||el.name.startsWith("cl_"))continue; d[el.name]=el.type==="checkbox"?el.checked:el.value; }
+  d.ratings={...draftRatings};
+  d.deadlines=draftDl.filter(x=>x.date);
+  d.checklist=Object.fromEntries(CHECKLIST.map(([k])=>[k,form.elements["cl_"+k].checked]));
+  let c;
+  if(editingId){const i=colleges.findIndex(x=>x.id===editingId);c=colleges[i]={...colleges[i],...d,updated:Date.now()};}
+  else{c=newCollege(d);colleges.push(c);}
+  save(); closeAll(); render(); suggestApplied(c);
+});
+$("#deleteBtn").onclick=()=>{
+  const i=colleges.findIndex(x=>x.id===editingId); if(i<0)return;
+  const [gone]=colleges.splice(i,1); save(); closeAll(); render();
+  toast(`Deleted ${esc(gone.name)}.`,"Undo",()=>{colleges.splice(i,0,gone);save();render();},9000);
+};
+function newCollege(d){
+  return migrate({status:"Researching",years:4,degree:"Bachelor's (B.S.)",type:"Public",...d,
+    id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),created:Date.now()});
+}
+
+/* quick add */
+const qf=$("#quickForm");
+function openQuick(){closeAll();$("#menu").open=false;qf.reset();openOv("#quickOverlay");setTimeout(()=>qf.elements.name.focus(),50);}
+function quickSave(){
+  if(!qf.elements.name.value.trim()){qf.reportValidity();return false;}
+  colleges.push(newCollege({name:qf.elements.name.value.trim(),major:qf.elements.major.value.trim()})); save(); return true;
+}
+qf.addEventListener("submit",e=>{e.preventDefault();if(quickSave()){closeAll();render();}});
+$("#quickMore").onclick=()=>{if(quickSave()){const m=qf.elements.major.value;qf.reset();qf.elements.major.value=m;qf.elements.name.focus();render();
+  toast("Added. Keep going!",null,null,2500);}};
+
+/* weights */
+function renderWeights(){$("#weightsList").innerHTML=RATINGS.map(([k,l])=>`<span id="wl_${k}">${l}</span>
+  <input type="range" min="0" max="5" step="1" value="${weight(k)}" data-w="${k}" aria-labelledby="wl_${k}"><output>${weight(k)}</output>`).join("");}
+$("#weightsList").addEventListener("input",e=>{const k=e.target.dataset.w;if(!k)return;
+  settings.weights[k]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value;saveSettings();render();});
+$("#weightsReset").onclick=()=>{settings.weights={};saveSettings();renderWeights();render();};
+$("#weightsBtn").onclick=()=>{$("#menu").open=false;closeAll();renderWeights();openOv("#weightsOverlay");};
+
+/* theme */
+function applyTheme(){document.documentElement.dataset.theme=settings.theme;$("#themeBtn").textContent=settings.theme==="dark"?"Light mode":"Dark mode";}
+$("#themeBtn").onclick=()=>{settings.theme=settings.theme==="dark"?"light":"dark";saveSettings();applyTheme();$("#menu").open=false;};
+
+/* print */
+function doPrint(id){
+  $("#printDate").textContent=fmtDate(todayISO());
+  if(view!=="cards"){view="cards";document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x.dataset.view==="cards"));render();}
+  if(id){document.body.classList.add("print-one");document.querySelector(`[data-card="${id}"]`)?.classList.add("print-me");}
+  setTimeout(()=>window.print(),50);
+}
+let closedForPrint=[];
+window.addEventListener("beforeprint",()=>{
+  $("#printDate").textContent=fmtDate(todayISO());
+  closedForPrint=[...document.querySelectorAll(".card details:not([open])")];
+  closedForPrint.forEach(d=>d.open=true);
+});
+window.addEventListener("afterprint",()=>{
+  closedForPrint.forEach(d=>d.open=false); closedForPrint=[];document.body.classList.remove("print-one");document.querySelectorAll(".print-me").forEach(c=>c.classList.remove("print-me"));});
+$("#printAllBtn").onclick=()=>{$("#menu").open=false;doPrint(null);};
+
+/* toolbar + delegation */
+$("#addBtn").onclick=()=>openForm();
+$("#quickBtn").onclick=openQuick;
+["#search","#filterStatus","#sortBy","#showDropped"].forEach(s=>$(s).addEventListener("input",render));
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");view=b.dataset.view;render();});
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#menu")) $("#menu").open=false;
+  if(e.target.closest(".overlay")||e.target.closest("#toast")) return;
+  const ed=e.target.closest("[data-edit]"); if(ed) return openForm(ed.dataset.edit);
+  const pr=e.target.closest("[data-print]"); if(pr) return doPrint(pr.dataset.print);
+  const fav=e.target.closest("[data-fav]"); if(fav){const c=byId(fav.dataset.fav);c.favorite=!c.favorite;save();render();return;}
+  const cl=e.target.closest("[data-cl]");
+  if(cl){const c=byId(cl.dataset.cl);c.checklist[cl.dataset.key]=!c.checklist[cl.dataset.key];save();render();
+    document.querySelector(`[data-cl="${c.id}"][data-key="${cl.dataset.key}"]`)?.focus();
+    if(cl.dataset.key==="submitted") suggestApplied(c); return;}
+  const th=e.target.closest("[data-sort]");
+  if(th){const k=th.dataset.sort;tableSort={key:k,dir:tableSort.key===k?-tableSort.dir:(k==="name"?1:-1)};render();
+    document.querySelector(`[data-sort="${k}"]`)?.focus();}
+});
+$("#view").addEventListener("change",e=>{const i=e.target.dataset.h2h;if(i==null)return;
+  const cur=[...document.querySelectorAll("[data-h2h]")].map(s=>s.value);cur[i]=e.target.value;
+  settings.h2h=cur.filter(Boolean);saveSettings();render();});
+
+/* backup */
+function exportData(){
+  $("#menu").open=false;
+  const blob=new Blob([JSON.stringify({version:3,settings:{weights:settings.weights},colleges},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`college-ledger-${todayISO()}.json`;a.click();URL.revokeObjectURL(a.href);
+  settings.lastExport=todayISO();saveSettings();renderBanner();toast("Backup saved to your downloads.",null,null,3000);
+}
+$("#exportBtn").onclick=exportData;
+$("#importBtn").onclick=()=>{$("#menu").open=false;$("#importFile").click();};
+$("#importFile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{try{
+    const raw=JSON.parse(t), arr=Array.isArray(raw)?raw:raw.colleges; if(!Array.isArray(arr))throw 0;
+    const data=arr.map(migrate);
+    const replace=colleges.length?confirm("OK = replace your current list.\nCancel = add these to your current list."):true;
+    colleges=replace?data:colleges.concat(data.filter(d=>!colleges.some(c=>c.id===d.id)));
+    if(raw.settings?.weights&&replace)settings.weights=raw.settings.weights;
+    save();saveSettings();render();toast(`Imported ${data.length} college${data.length===1?"":"s"}.`,null,null,3000);
+  }catch(err){alert("That file doesn't look like a College Ledger backup.");}});
+  e.target.value="";
+};
+
+/* init */
+$("#filterStatus").innerHTML+=STATUSES.map(s=>`<option>${s}</option>`).join("");
+$("#statusSelect").innerHTML=STATUSES.map(s=>`<option>${s}</option>`).join("");
+applyTheme(); render();
+</script>
 </body>
 </html>
